@@ -6,7 +6,7 @@ import argparse, http.server, os, socketserver, sys, threading, time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHOTS = [("1-harbor-final.jpg", "approach"), ("2-ring-run.jpg", "rings"), ("3-sorties.jpg", "title"), ("4-landing-debrief.jpg", "debrief")]
+SHOTS = [("1-ring-run.jpg", "rings"), ("2-fire-line.jpg", "fire"), ("3-sorties.jpg", "title"), ("4-harbor-final.jpg", "approach")]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

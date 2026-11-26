@@ -1,7 +1,8 @@
 // The sky over the island: a gradient dome with a soft sun, matching fog, sun and sky lights, and
 // drifting cumulus built from procedural puff sprites so terrain and sky share one painted style.
+// setTime() switches the whole look between midday, morning and golden hour for each sortie.
 import * as THREE from 'three';
-import { SKY, WORLD } from './config.js';
+import { TIMES, WORLD } from './config.js';
 import { makeRandom } from './noise.js';
 import { groundHeight } from './heightfield.js';
 
@@ -21,29 +22,32 @@ function puffTexture() {
 }
 
 export function buildSky(scene) {
-  const sunDir = new THREE.Vector3(...SKY.sunDir).normalize();
-  scene.background = new THREE.Color(SKY.horizon);
-  scene.fog = new THREE.Fog(SKY.horizon, SKY.fogNear, SKY.fogFar);
+  const sunDir = new THREE.Vector3(...TIMES.day.sunDir).normalize();
+  scene.background = new THREE.Color(TIMES.day.horizon);
+  scene.fog = new THREE.Fog(TIMES.day.horizon, TIMES.day.fogNear, TIMES.day.fogFar);
 
+  const uniforms = {
+    zenith: { value: new THREE.Color(TIMES.day.zenith) },
+    horizon: { value: new THREE.Color(TIMES.day.horizon) },
+    glow: { value: new THREE.Color(TIMES.day.glow) },
+    sunDir: { value: sunDir },
+  };
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(20000, 32, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: {
-        zenith: { value: new THREE.Color(SKY.zenith) },
-        horizon: { value: new THREE.Color(SKY.horizon) },
-        sunDir: { value: sunDir },
-      },
+      uniforms,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*p; }',
-      fragmentShader: `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 sunDir; varying vec3 vDir;
+      fragmentShader: `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sunDir; varying vec3 vDir;
         void main(){
-          float h = clamp(vDir.y, 0.0, 1.0);
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y, 0.0, 1.0);
           vec3 col = mix(horizon, zenith, pow(h, 0.55));
-          float s = max(dot(normalize(vDir), sunDir), 0.0);
-          col += vec3(1.0,0.92,0.75) * (pow(s, 900.0) * 1.6 + pow(s, 12.0) * 0.18);
-          if (vDir.y < 0.0) col = horizon;
+          float s = max(dot(d, sunDir), 0.0);
+          col += glow * (pow(s, 900.0) * 1.8 + pow(s, 10.0) * 0.35 + pow(s, 3.0) * 0.12 * (1.0 - h));
+          if (d.y < 0.0) col = horizon;
           gl_FragColor = vec4(col, 1.0);
         }`,
     }),
@@ -52,8 +56,9 @@ export function buildSky(scene) {
   dome.frustumCulled = false;
   scene.add(dome);
 
-  scene.add(new THREE.HemisphereLight(0xd8e8ff, 0x7d8a5a, 1.45));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.75);
+  const hemi = new THREE.HemisphereLight(TIMES.day.sky, TIMES.day.ground, TIMES.day.hemi);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(TIMES.day.sun, TIMES.day.sunIntensity);
   sun.position.copy(sunDir).multiplyScalar(5000);
   scene.add(sun);
 
@@ -75,5 +80,24 @@ export function buildSky(scene) {
     }
   }
   scene.add(clouds);
-  return { clouds, sunDir };
+
+  /** Switch to a time of day from config.TIMES: sky, fog, lights, clouds and sea colour. */
+  function setTime(name, sea) {
+    const t = TIMES[name] || TIMES.day;
+    uniforms.zenith.value.set(t.zenith);
+    uniforms.horizon.value.set(t.horizon);
+    uniforms.glow.value.set(t.glow);
+    sunDir.set(...t.sunDir).normalize();
+    scene.background.set(t.horizon);
+    scene.fog.color.set(t.horizon);
+    scene.fog.near = t.fogNear; scene.fog.far = t.fogFar;
+    hemi.color.set(t.sky); hemi.groundColor.set(t.ground); hemi.intensity = t.hemi;
+    sun.color.set(t.sun); sun.intensity = t.sunIntensity;
+    sun.position.copy(sunDir).multiplyScalar(5000);
+    for (const m of mats) m.color.set(t.cloud);
+    if (sea) sea.color.set(t.sea);
+    return t;
+  }
+
+  return { clouds, sunDir, setTime };
 }

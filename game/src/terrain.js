@@ -75,6 +75,7 @@ function buildSea() {
   shelf.position.y = WORLD.seaLevel + 0.7;
   const group = new THREE.Group();
   group.add(sea, shelf);
+  group.userData.seaMaterial = mat;
   return group;
 }
 
@@ -259,9 +260,11 @@ function buildLighthouse() {
 export function buildTerrain(scene) {
   const random = makeRandom(WORLD.seed + 99);
   scene.add(buildGround());
-  scene.add(buildSea());
+  const sea = buildSea();
+  scene.add(sea);
   for (const field of AIRFIELDS) scene.add(buildRunway(field));
   scene.add(buildForests(random));
   scene.add(buildTown(random));
   scene.add(buildLighthouse());
+  return { seaMaterial: sea.userData.seaMaterial };
 }

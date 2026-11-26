@@ -38,8 +38,8 @@ export const LANDING = {
 };
 
 export const CAMERA = {
-  chaseBack: 17,
-  chaseUp: 4.6,
+  chaseBack: 13.5,
+  chaseUp: 3.8,
   lookAhead: 28,
   stiffness: 5.5,
   rollFollow: 0.45,
@@ -52,4 +52,23 @@ export const SKY = {
   fogNear: 1800,
   fogFar: 9000,
   sunDir: [0.55, 0.62, -0.56],
+};
+
+/**
+ * Times of day each sortie flies in: sky colours, sun height and colour, light levels, cloud
+ * tint and sea colour. Golden hour puts a low sun ahead of the valley so the island glows.
+ */
+export const TIMES = {
+  day: {
+    label: 'Midday', zenith: 0x2f6fb7, horizon: 0xbcd6ea, glow: 0xfff1d6, sunDir: [0.55, 0.62, -0.56],
+    sun: 0xfff1d6, sunIntensity: 1.75, sky: 0xd8e8ff, ground: 0x7d8a5a, hemi: 1.45, cloud: 0xffffff, sea: 0x2b6f9b, fogNear: 1800, fogFar: 9000,
+  },
+  golden: {
+    label: 'Golden hour', zenith: 0x3a5c9c, horizon: 0xf3b37a, glow: 0xffc27a, sunDir: [-0.62, 0.16, -0.77],
+    sun: 0xffb36b, sunIntensity: 1.9, sky: 0xffdcb8, ground: 0x8c7458, hemi: 1.7, cloud: 0xffd0a8, sea: 0x3a6a92, fogNear: 1500, fogFar: 8600,
+  },
+  morning: {
+    label: 'Morning', zenith: 0x4f86c6, horizon: 0xdfe8f0, glow: 0xfff6e0, sunDir: [0.8, 0.32, 0.5],
+    sun: 0xfff0dc, sunIntensity: 1.6, sky: 0xe6efff, ground: 0x7d8a5a, hemi: 1.4, cloud: 0xffffff, sea: 0x2f7aa6, fogNear: 1500, fogFar: 8500,
+  },
 };

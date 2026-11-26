@@ -1,10 +1,11 @@
 // The game's screens as HTML over the canvas: the title and mission select, the pause card with
 // the controls, and the debrief that explains how the sortie ended (rings, time, landing grade,
 // fuel left, or why the aircraft was lost).
+import { TIMES } from './config.js';
 
 const CONTROLS = [
   ['W / S or ↑ ↓', 'Pitch'], ['A / D or ← →', 'Roll'], ['Q / E', 'Rudder'], ['Shift / Ctrl, wheel', 'Throttle'],
-  ['G', 'Gear'], ['F', 'Flaps'], ['Space', 'Brakes'], ['C', 'Chase / cockpit'], ['Click', 'Mouse stick'], ['P', 'Pause'],
+  ['G', 'Gear'], ['F', 'Flaps'], ['X', 'Drop water / crate'], ['Space', 'Brakes'], ['C', 'Chase / cockpit'], ['Click', 'Mouse stick'], ['P', 'Pause'],
 ];
 
 export function createUI(root, missions, handlers) {
@@ -20,7 +21,7 @@ export function createUI(root, missions, handlers) {
           <div class="tag">${m.tag}</div>
           <div class="name">${m.title}</div>
           <div class="brief">${m.brief}</div>
-          <div class="meta">${m.fuel > 500 ? 'Fuel: unlimited' : `Fuel: ${m.fuel} L`}${m.rings ? ` · ${m.rings.length} rings` : ''}${m.beacons ? ` · ${m.beacons.length} beacons` : ''}${m.landAt ? ' · landing' : ''}</div>
+          <div class="meta">${TIMES[m.time] ? TIMES[m.time].label : ''} · wind ${Math.round(Math.hypot(m.wind.x, m.wind.z) / 0.5144)} kt · ${m.fuel > 500 ? 'fuel unlimited' : `${m.fuel} L fuel`}</div>
         </button>`).join('')}
       </div>
       <div class="keys">${CONTROLS.map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('')}</div>

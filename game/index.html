@@ -13,22 +13,22 @@
   #ui .hidden { display: none; }
   #title { background: linear-gradient(180deg, rgba(10,24,40,0.55), rgba(10,24,40,0.1) 40%, rgba(10,18,28,0.75)); color: #f4f1e6; }
   .brand { text-align: center; margin-bottom: 26px; }
-  .logo { font-size: 78px; font-weight: 900; letter-spacing: 10px; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,0.45); }
+  .logo { font-size: 70px; font-weight: 900; letter-spacing: 10px; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,0.45); }
   .logo span { color: #ffb02e; margin-left: 18px; }
   .sub { font-size: 18px; letter-spacing: 4px; text-transform: uppercase; color: #ffd98a; margin-top: 4px; }
-  .cards { display: flex; gap: 18px; }
-  .card { width: 230px; min-height: 230px; text-align: left; padding: 18px 18px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
+  .cards { display: grid; grid-template-columns: repeat(3, 330px); gap: 12px; }
+  .card { min-height: 0; text-align: left; padding: 12px 16px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
     background: linear-gradient(160deg, rgba(20,30,42,0.88), rgba(12,16,22,0.92)); color: #e8edf2; cursor: pointer; position: relative; font: inherit; }
   .card:hover, .card.focus { border-color: #ffb02e; box-shadow: 0 0 0 2px rgba(255,176,46,0.5), 0 10px 30px rgba(0,0,0,0.35); transform: translateY(-3px); }
   .card .num { position: absolute; right: 16px; top: 12px; font-size: 34px; font-weight: 900; color: rgba(255,176,46,0.35); }
   .card .tag { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #ffb02e; font-weight: 700; }
-  .card .name { font-size: 24px; font-weight: 800; margin: 6px 0 10px; color: #fff; }
-  .card .brief { font-size: 14px; line-height: 1.45; color: #c3ccd6; }
-  .card .meta { margin-top: 12px; font-size: 13px; color: #5fe3ff; font-weight: 700; }
-  .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 26px; max-width: 1000px; font-size: 14px; color: #dfe6ec; }
+  .card .name { font-size: 22px; font-weight: 800; margin: 3px 0 5px; color: #fff; }
+  .card .brief { font-size: 12.5px; line-height: 1.38; color: #c3ccd6; }
+  .card .meta { margin-top: 7px; font-size: 12.5px; color: #5fe3ff; font-weight: 700; }
+  .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 14px; max-width: 1000px; font-size: 14px; color: #dfe6ec; }
   .keys b { color: #ffd98a; margin-right: 4px; }
   .keys.col { flex-direction: column; align-items: flex-start; margin: 10px 0 18px; }
-  .hint { margin-top: 16px; font-size: 15px; letter-spacing: 2px; color: #fff; opacity: 0.85; }
+  .hint { margin-top: 8px; font-size: 15px; letter-spacing: 2px; color: #fff; opacity: 0.85; }
   .panel { background: rgba(10,14,20,0.9); color: #eef2f5; padding: 26px 34px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); min-width: 420px; }
   .panel h2 { margin: 4px 0 14px; font-size: 34px; }
   .panel .row { display: flex; gap: 12px; margin-top: 18px; }

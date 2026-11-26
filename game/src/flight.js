@@ -8,6 +8,7 @@ import { clamp } from './noise.js';
 
 const G = 9.81;
 const tmpQ = new THREE.Quaternion();
+const NO_WIND = new THREE.Vector3();
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 
 export function createFlightState() {
@@ -29,6 +30,7 @@ export function createFlightState() {
     crashed: false,
     landed: false,
     touchdown: null,
+    wind: new THREE.Vector3(),   // m/s the air moves over the ground
     time: 0,
     forward: new THREE.Vector3(0, 0, -1),
     up: new THREE.Vector3(0, 1, 0),
@@ -54,7 +56,8 @@ function updateAxes(state) {
   state.right.set(1, 0, 0).applyQuaternion(state.quaternion);
 }
 
-export function airspeed(state) { return state.velocity.length(); }
+/** Speed through the air (what the wings feel and the airspeed dial shows), not over the ground. */
+export function airspeed(state) { return state.onGround ? state.velocity.length() : state.velocity.clone().sub(state.wind).length(); }
 export function heading(state) {
   const h = Math.atan2(state.forward.x, -state.forward.z);
   return (h + Math.PI * 2) % (Math.PI * 2);
@@ -78,6 +81,9 @@ export function stepFlight(state, dt) {
   if (state.crashed) return events;
   state.time += dt;
   updateAxes(state);
+  // Aerodynamics work in the moving air: subtract the wind now, add it back before moving.
+  const wind = state.onGround ? NO_WIND : state.wind;
+  state.velocity.sub(wind);
   const v = state.velocity.length();
   const vFwd = state.velocity.dot(state.forward);
   const damageFactor = 1 - state.damage * 0.45;
@@ -98,6 +104,7 @@ export function stepFlight(state, dt) {
   // Angle of attack in the pitch plane.
   const vUp = state.velocity.dot(state.up);
   const aoa = Math.atan2(-vUp, Math.max(vFwd, 1));
+  state.aoa = aoa;
   const stallSpeed = state.flaps ? AIRCRAFT.flapStallSpeed : AIRCRAFT.stallSpeed;
   const wasStalled = state.stalled;
   state.stalled = !state.onGround && (aoa > AIRCRAFT.stallAoA || (vFwd < stallSpeed && altitudeAGL(state) > 4));
@@ -136,6 +143,7 @@ export function stepFlight(state, dt) {
     state.velocity.lerp(state.forward.clone().multiplyScalar(speed), align * 0.35);
   }
   if (state.velocity.length() > AIRCRAFT.maxSpeed * 1.25) state.velocity.setLength(AIRCRAFT.maxSpeed * 1.25);
+  state.velocity.add(wind);
   state.position.addScaledVector(state.velocity, dt);
 
   groundContact(state, events, dt);

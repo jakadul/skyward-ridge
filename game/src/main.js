@@ -1,6 +1,7 @@
 // Skyward Ridge: boots the renderer and the island, then runs the game loop through its modes:
-// the title flyby with the sortie cards, flying a mission, paused, and the debrief. ?shot=<name>
-// hands over to shots.js, which stages one scene for the screenshots.
+// the title flyby with the sortie cards, flying a mission, paused, and the debrief. One
+// beginMission() sets up every sortie (time of day, wind, fuel, mission systems) for play and for
+// the screenshot scenes alike; ?shot=<name> hands over to shots.js.
 import * as THREE from 'three';
 import { CAMERA } from './config.js';
 import { buildSky } from './sky.js';
@@ -16,6 +17,9 @@ import { createEffects } from './effects.js';
 import { createMarkers } from './markers.js';
 import { MISSIONS } from './missions.js';
 import { createSortie } from './sortie.js';
+import { createFireLine } from './firefight.js';
+import { createAirdrop } from './airdrop.js';
+import { createPapi, approachInfo, guidanceField } from './approach.js';
 import { autopilot } from './autopilot.js';
 import { stageShot } from './shots.js';
 
@@ -28,8 +32,9 @@ renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(CAMERA.fov, window.innerWidth / window.innerHeight, 0.5, 30000);
-buildSky(scene);
-buildTerrain(scene);
+const sky = buildSky(scene);
+const terrain = buildTerrain(scene);
+const papi = createPapi(scene);
 const plane = buildAircraft();
 scene.add(plane.root);
 
@@ -45,6 +50,8 @@ const status = document.getElementById('status');
 let mode = 'title';
 let missionIndex = 0;
 let sortie = null;
+let fire = null;
+let drop = null;
 
 const ui = createUI(document.getElementById('ui'), MISSIONS, {
   start: (i) => startMission(i),
@@ -60,19 +67,37 @@ function setMode(m) {
   if (m === 'title') ui.show('title');
 }
 
-function startMission(i) {
-  audio.start();
+function clearMissionSystems() {
+  if (fire) fire.clear();
+  if (drop) drop.clear();
+  fire = drop = null;
+}
+
+/** Set up sortie i: aircraft, time of day, wind, fuel, and the mission's own systems. */
+function beginMission(i, callbacks) {
   missionIndex = i;
   const mission = MISSIONS[i];
   effects.clear();
+  clearMissionSystems();
   const start = mission.start();
   placeAircraft(state, start);
   state.gearDown = start.gearDown;
   state.flaps = 0;
   state.throttle = start.onGround ? 0 : 0.62;
   state.fuel = state.fuelMax = mission.fuel;
+  state.wind.set(mission.wind.x, 0, mission.wind.z);
+  sky.setTime(mission.time, terrain.seaMaterial);
+  if (mission.kind === 'fire') fire = createFireLine(scene, effects);
+  if (mission.kind === 'drop') drop = createAirdrop(scene);
   rig.mode = 'chase';
-  sortie = createSortie(mission, markers, {
+  plane.root.visible = true;
+  sortie = createSortie(mission, markers, callbacks, { fire, drop });
+  return { mission, sortie, fire, drop };
+}
+
+function startMission(i) {
+  audio.start();
+  const { mission } = beginMission(i, {
     onRing: (n, total) => { audio.ring(); hud.callout(`RING ${n}/${total}`, '#59f08a', 1.4); },
     onMiss: (n, total) => hud.callout(`MISSED RING ${n}/${total}`, '#ff5b4d', 1.6, '+10 s'),
     onCourseDone: (t, missed) => { audio.success(); hud.callout('COURSE COMPLETE', '#ffd98a', 3.5, `${t.toFixed(1)} s · ${missed} missed · land at Harbor Field for a bonus`); },
@@ -92,9 +117,22 @@ function toTitle() {
   sortie = null;
   markers.clear();
   effects.clear();
+  clearMissionSystems();
+  sky.setTime('golden', terrain.seaMaterial);
+  state.wind.set(0, 0, 0);
   placeAircraft(state, { x: 300, y: 420, z: 3200, heading: 0.4, speed: 62 });
   state.gearDown = false; state.fuel = state.fuelMax = 999; state.throttle = 0.6;
   setMode('title');
+}
+
+function dropAction() {
+  if (fire) {
+    if (fire.drop(state)) { audio.ring(); hud.callout('WATER AWAY', '#4fc3f7', 1.4, `${Math.round(fire.tank * 2400)} L released`); }
+    else hud.callout('TANK EMPTY', '#f2c12e', 1.6, 'skim the bay: low, slow, gear up');
+  } else if (drop) {
+    if (drop.drop(state)) hud.callout('CRATE AWAY', '#ffb02e', 1.4, `${drop.aboard} left aboard`);
+    else hud.callout('NO CRATES LEFT', '#f2c12e', 1.4);
+  }
 }
 
 function handleActions() {
@@ -123,6 +161,7 @@ function handleActions() {
     }
     if (a === 'flaps') { state.flaps = state.flaps ? 0 : 1; hud.callout(state.flaps ? 'FLAPS 20°' : 'FLAPS UP', '#5fe3ff', 1); }
     if (a === 'camera') hud.callout(rig.toggle() === 'chase' ? 'CHASE VIEW' : 'COCKPIT VIEW', '#ffffff', 1);
+    if (a === 'drop') dropAction();
   }
 }
 
@@ -144,6 +183,37 @@ function flyStep(dt) {
     for (const side of [-1, 1]) effects.vortex(vortexPoint.copy(state.position).addScaledVector(state.right, side * 5.4).addScaledVector(state.forward, -1));
   }
   return events;
+}
+
+/** Advance the mission systems (fire, crates) by dt; shared by play and the screenshot scenes. */
+function missionStep(dt, time) {
+  if (fire) fire.update(dt, state, time);
+  if (drop) drop.update(dt, state, (village, distance, points) => {
+    if (!village) return;
+    hud.callout(points >= 700 ? 'ON TARGET' : points > 0 ? 'CRATE DOWN' : 'MISSED', points >= 700 ? '#59f08a' : points > 0 ? '#ffd98a' : '#ff5b4d', 2, `${village.name} · ${Math.round(distance)} m · ${points} pts`);
+  });
+}
+
+/** What the HUD shows this frame: mission card, objective marker, route, approach guidance. */
+function hudView(show) {
+  const target = sortie ? sortie.target() : null;
+  const dist = target ? Math.hypot(target.x - state.position.x, target.z - state.position.z) : null;
+  const card = sortie ? sortie.card(state, dist) : null;
+  const field = sortie ? guidanceField(state, sortie.run.mission.landAt) : null;
+  const info = field && !state.onGround ? approachInfo(state, field) : null;
+  return {
+    show,
+    camera,
+    mission: card,
+    target,
+    targetLabel: target ? `${target.label} ${(dist / 1000).toFixed(1)} km` : '',
+    bug: target ? Math.atan2(target.x - state.position.x, -(target.z - state.position.z)) : null,
+    route: sortie ? sortie.route() : [],
+    routeNext: sortie ? sortie.run.next : 0,
+    approach: info && info.aligned && info.dist < 5000 && info.dist > -50 ? info : null,
+    extra: sortie ? sortie.extra(card ? card.lines.length : 0) : null,
+    radio: sortie ? sortie.radio() : null,
+  };
 }
 
 let lastTime = performance.now();
@@ -171,6 +241,7 @@ function frame(now) {
     // Two physics substeps per frame keep fast turns and touchdowns stable.
     let events = [];
     for (let k = 0; k < 2; k += 1) events = events.concat(flyStep(dt / 2));
+    missionStep(dt, now / 1000);
     sortie.update(state, dt, events);
     if (!state.crashed) rig.update(dt, state, plane.root);
   }
@@ -179,23 +250,12 @@ function frame(now) {
   plane.root.quaternion.copy(state.quaternion);
   plane.update(dt, state);
   plane.placeShadow(state);
+  papi.update(state);
   markers.update(now / 1000, sortie ? sortie.run.next : -1);
   effects.update(dt);
   audio.update(state, airspeed(state));
   renderer.render(scene, camera);
-
-  const target = sortie && mode !== 'title' ? sortie.target() : null;
-  const dist = target ? Math.hypot(target.x - state.position.x, target.z - state.position.z) : null;
-  hud.draw(state, {
-    show: mode === 'flying' || mode === 'paused',
-    camera,
-    mission: sortie ? sortie.card(state, dist) : null,
-    target,
-    targetLabel: target ? `${target.label} ${(dist / 1000).toFixed(1)} km` : '',
-    bug: target ? Math.atan2(target.x - state.position.x, -(target.z - state.position.z)) : null,
-    route: sortie ? sortie.route() : [],
-    routeNext: sortie ? sortie.run.next : 0,
-  });
+  hud.draw(state, hudView(mode === 'flying' || mode === 'paused'));
   requestAnimationFrame(frame);
 }
 
@@ -208,7 +268,11 @@ window.addEventListener('resize', onResize);
 
 const shot = new URLSearchParams(location.search).get('shot');
 if (shot) {
-  stageShot(shot, { state, plane, rig, camera, renderer, scene, hud, ui, markers, effects, MISSIONS, createSortie, flyStep, autopilot });
+  stageShot(shot, {
+    state, plane, rig, camera, renderer, scene, hud, ui, markers, effects, papi, MISSIONS, flyStep, autopilot,
+    beginMission, missionStep, hudView, dropAction, setTime: (t) => sky.setTime(t, terrain.seaMaterial),
+    get fire() { return fire; }, get drop() { return drop; }, get sortie() { return sortie; },
+  });
 } else {
   toTitle();
   requestAnimationFrame(frame);

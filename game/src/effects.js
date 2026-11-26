@@ -82,5 +82,5 @@ export function createEffects(scene) {
     particles.length = 0;
   }
 
-  return { explosion, smoke, vortex, dust, update, clear };
+  return { explosion, smoke, vortex, dust, update, clear, emit: spawn };
 }

@@ -3,7 +3,7 @@
 // back to centre. One-shot keys (gear, flaps, camera, pause) come out as a queue of actions.
 
 const KEY_ACTIONS = {
-  KeyG: 'gear', KeyF: 'flaps', KeyC: 'camera', KeyP: 'pause', Escape: 'pause', KeyR: 'restart', Enter: 'confirm', KeyM: 'mute', KeyH: 'help',
+  KeyG: 'gear', KeyF: 'flaps', KeyX: 'drop', KeyC: 'camera', KeyP: 'pause', Escape: 'pause', KeyR: 'restart', Enter: 'confirm', KeyM: 'mute', KeyH: 'help',
 };
 
 export function createInput(canvas) {
@@ -16,7 +16,7 @@ export function createInput(canvas) {
     if (e.repeat) { if (!KEY_ACTIONS[e.code]) down.add(e.code); return; }
     down.add(e.code);
     if (KEY_ACTIONS[e.code]) actions.push(KEY_ACTIONS[e.code]);
-    if (/^Digit[1-4]$/.test(e.code)) actions.push('mission' + e.code.slice(5));
+    if (/^Digit[1-6]$/.test(e.code)) actions.push('mission' + e.code.slice(5));
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => down.delete(e.code));

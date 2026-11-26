@@ -216,20 +216,84 @@ export function createHud(canvas) {
     g.fillText('HDG ' + String(Math.round(hdgDeg) % 360).padStart(3, '0') + '°', cx, y + 49 * s);
   }
 
+  let cardBottom = 0;
+  /** The mission card: sortie number and score, the title, a ticked objectives list, then live lines. */
   function missionCard(info) {
+    cardBottom = 18 * s;
     if (!info) return;
-    const x = 18 * s, y = 18 * s, cw = 300 * s;
+    const x = 18 * s, y = 18 * s, cw = 318 * s;
+    const checks = info.checklist || [];
     const lines = info.lines || [];
-    const ch = (64 + lines.length * 20) * s;
-    g.fillStyle = 'rgba(6,10,14,0.62)'; g.fillRect(x, y, cw, ch);
+    const ch = (62 + checks.length * 19 + 6 + lines.length * 18) * s;
+    g.fillStyle = 'rgba(6,10,14,0.66)'; g.fillRect(x, y, cw, ch);
     g.fillStyle = '#ffb02e'; g.fillRect(x, y, 4 * s, ch);
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.fillStyle = GLOW; g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
-    g.fillText(info.tag.toUpperCase(), x + 16 * s, y + 20 * s);
-    g.fillStyle = LIT; g.font = `700 ${Math.round(20 * s)}px "Trebuchet MS", sans-serif`;
-    g.fillText(info.title, x + 16 * s, y + 44 * s);
-    g.font = `500 ${Math.round(14 * s)}px "Trebuchet MS", sans-serif`;
-    lines.forEach((line, i) => { g.fillStyle = i === 0 ? '#ffffff' : '#c9d3dc'; g.fillText(line, x + 16 * s, y + (66 + i * 20) * s); });
+    g.fillText(`${info.sortie || ''} · ${info.tag.toUpperCase()}`, x + 16 * s, y + 20 * s);
+    g.textAlign = 'right'; g.fillStyle = LIT;
+    g.fillText(`SCORE ${Number(info.score || 0).toLocaleString('en-US')}`, x + cw - 12 * s, y + 20 * s);
+    g.textAlign = 'left';
+    g.fillStyle = LIT; g.font = `700 ${Math.round(21 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText(info.title, x + 16 * s, y + 46 * s);
+    let yy = y + 66 * s;
+    g.font = `600 ${Math.round(13.5 * s)}px "Trebuchet MS", sans-serif`;
+    for (const [text, done] of checks) {
+      g.strokeStyle = done ? GREEN : '#9aa7b3'; g.lineWidth = 1.6 * s;
+      g.strokeRect(x + 16 * s, yy - 11 * s, 12 * s, 12 * s);
+      if (done) { g.beginPath(); g.moveTo(x + 18 * s, yy - 5 * s); g.lineTo(x + 21.5 * s, yy - 1.5 * s); g.lineTo(x + 27 * s, yy - 10 * s); g.stroke(); }
+      g.fillStyle = done ? '#a9f5c4' : '#ffffff';
+      g.fillText(text, x + 36 * s, yy);
+      yy += 19 * s;
+    }
+    yy += 4 * s;
+    g.font = `500 ${Math.round(13 * s)}px "Trebuchet MS", sans-serif`;
+    for (const line of lines) { g.fillStyle = '#c9d3dc'; g.fillText(line, x + 16 * s, yy); yy += 18 * s; }
+    cardBottom = y + ch;
+  }
+
+  /** A radio call across the top of the screen, like a tower or a fire boss talking to you. */
+  function radioLine(radio) {
+    if (!radio) return;
+    const [who, text] = radio;
+    g.font = `700 ${Math.round(13.5 * s)}px "Trebuchet MS", sans-serif`;
+    const tw = g.measureText(`${who}: ${text}`).width + 26 * s;
+    const x = w / 2 - tw / 2, y = 84 * s;
+    g.fillStyle = 'rgba(6,10,14,0.66)'; g.fillRect(x, y, tw, 24 * s);
+    g.fillStyle = '#ffb02e'; g.fillRect(x, y, 3 * s, 24 * s);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffb02e'; g.fillText(`${who}:`, x + 12 * s, y + 12.5 * s);
+    const wwho = g.measureText(`${who}: `).width;
+    g.fillStyle = LIT; g.font = `600 ${Math.round(13.5 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText(text, x + 12 * s + wwho, y + 12.5 * s);
+    g.textBaseline = 'alphabetic';
+  }
+
+  /** Angle of attack, G, vertical speed, fuel endurance and airframe integrity. */
+  function flightData(x, y, state) {
+    const burn = 0.04 + 0.55 * state.throttle;
+    const minutes = state.engineOn ? state.fuel / burn / 60 : 0;
+    const rows = [
+      ['AOA', `${((state.aoa || 0) * 180 / Math.PI).toFixed(1)}°`, Math.abs(state.aoa || 0) > 0.25 ? '#f2c12e' : LIT],
+      ['LOAD', `${(state.gLoad || 1).toFixed(1)} G`, Math.abs(state.gLoad || 1) > 4 ? '#f2c12e' : LIT],
+      ['V/S', `${Math.round(verticalSpeed(state) * FT * 60)} fpm`, LIT],
+      ['ENDURANCE', state.fuel > 500 ? '—' : `${minutes.toFixed(1)} min`, minutes < 3 && state.fuel < 500 ? RED : LIT],
+    ];
+    g.fillStyle = 'rgba(6,10,14,0.7)'; g.fillRect(x - 6 * s, y, 180 * s, (rows.length * 17 + 40) * s);
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = GLOW; g.textAlign = 'left'; g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText('FLIGHT DATA', x + 4 * s, y + 16 * s);
+    rows.forEach(([k, v, c], i) => {
+      const yy = y + (34 + i * 17) * s;
+      g.fillStyle = '#9aa7b3'; g.textAlign = 'left'; g.font = `600 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(k, x + 4 * s, yy);
+      g.fillStyle = c; g.textAlign = 'right'; g.font = `700 ${Math.round(13 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(v, x + 166 * s, yy);
+    });
+    const by = y + (rows.length * 17 + 24) * s;
+    g.fillStyle = '#9aa7b3'; g.textAlign = 'left'; g.font = `600 ${Math.round(11 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText('AIRFRAME', x + 4 * s, by + 8 * s);
+    g.fillStyle = '#1b2a3a'; g.fillRect(x + 70 * s, by, 96 * s, 9 * s);
+    g.fillStyle = state.damage > 0.5 ? RED : GREEN; g.fillRect(x + 70 * s, by, 96 * s * (1 - state.damage), 9 * s);
   }
 
   function targetMarker(camera, target, label) {
@@ -256,6 +320,57 @@ export function createHud(canvas) {
     g.fillStyle = '#5fe3ff'; g.textAlign = 'center';
     g.font = `700 ${Math.round(13 * s)}px "Trebuchet MS", sans-serif`;
     g.fillText(label, x, y + 30 * s);
+  }
+
+  /** Wind arrow relative to the nose, with speed in knots. */
+  function windBox(x, y, wind, hdg) {
+    const kt = Math.hypot(wind.x, wind.z) * KT;
+    g.fillStyle = 'rgba(6,10,14,0.7)'; g.fillRect(x - 6 * s, y, 180 * s, 30 * s);
+    g.fillStyle = GLOW; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+    const from = (Math.atan2(-wind.x, wind.z) * 180 / Math.PI + 360) % 360;
+    g.fillText(`WIND ${String(Math.round(from)).padStart(3, '0')}° / ${Math.round(kt)} KT`, x + 30 * s, y + 15 * s);
+    g.save(); g.translate(x + 12 * s, y + 15 * s);
+    g.rotate(Math.atan2(wind.x, -wind.z) - hdg);
+    g.strokeStyle = '#5fe3ff'; g.lineWidth = 2.5 * s;
+    g.beginPath(); g.moveTo(0, 9 * s); g.lineTo(0, -9 * s); g.moveTo(-5 * s, -3 * s); g.lineTo(0, -9 * s); g.lineTo(5 * s, -3 * s); g.stroke();
+    g.restore();
+  }
+
+  /** Glide-path and centreline guidance on final, like a PAPI read-out. */
+  function approachPanel(x, y, a) {
+    const ok = a.glideState === 'ON PATH' || a.glideState === 'FLARE';
+    g.fillStyle = 'rgba(6,10,14,0.75)'; g.fillRect(x - 6 * s, y, 180 * s, 92 * s);
+    g.fillStyle = '#ffb02e'; g.fillRect(x - 6 * s, y, 3 * s, 92 * s);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = GLOW; g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText(`APPROACH · RWY ${a.field.number}`, x + 4 * s, y + 17 * s);
+    g.fillStyle = LIT; g.font = `600 ${Math.round(13 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText(a.field.name, x + 4 * s, y + 34 * s);
+    g.fillText('Glide', x + 4 * s, y + 53 * s);
+    g.fillText('Line', x + 4 * s, y + 71 * s);
+    g.fillText('Dist', x + 4 * s, y + 88 * s);
+    g.font = `700 ${Math.round(13 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillStyle = ok ? GREEN : '#f2c12e'; g.fillText(`${a.glideState} ${a.glide.toFixed(1)}°`, x + 54 * s, y + 53 * s);
+    g.fillStyle = a.lineState === 'ON LINE' ? GREEN : '#f2c12e'; g.fillText(a.lineState, x + 54 * s, y + 71 * s);
+    g.fillStyle = LIT; g.fillText(`${(Math.max(a.dist, 0) / 1000).toFixed(2)} km`, x + 54 * s, y + 88 * s);
+    // Four PAPI dots: white above the slope, red below.
+    [3.5, 3.17, 2.83, 2.5].forEach((ang, i) => {
+      g.fillStyle = a.glide > ang ? '#fff6e8' : '#ff3b2b';
+      g.beginPath(); g.arc(x + 120 * s + i * 13 * s, y + 30 * s, 4.5 * s, 0, Math.PI * 2); g.fill();
+    });
+  }
+
+  /** A mission-specific gauge (water tank, crates aboard) under the mission card. */
+  function extraPanel(e) {
+    const x = 18 * s, y = cardBottom + 8 * s;
+    g.fillStyle = 'rgba(6,10,14,0.7)'; g.fillRect(x, y, 300 * s, 40 * s);
+    g.fillStyle = GLOW; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText(e.label, x + 12 * s, y + 13 * s);
+    g.fillStyle = '#1b2a3a'; g.fillRect(x + 12 * s, y + 22 * s, 276 * s, 10 * s);
+    g.fillStyle = e.color || '#4fc3f7'; g.fillRect(x + 12 * s, y + 22 * s, 276 * s * Math.max(0, Math.min(1, e.value)), 10 * s);
+    g.fillStyle = LIT; g.textAlign = 'right'; g.fillText(e.text, x + 288 * s, y + 13 * s);
   }
 
   function drawCallouts() {
@@ -289,6 +404,11 @@ export function createHud(canvas) {
     missionCard(view.mission);
     targetMarker(view.camera, view.target, view.targetLabel);
     minimap.draw(g, w - 186 * s, 18 * s, s, { position: state.position, headingRad: hdg, route: view.route || [], next: view.routeNext ?? 0, target: view.target });
+    windBox(w - 186 * s, 232 * s, state.wind, hdg);
+    if (view.approach) approachPanel(w - 186 * s, 268 * s, view.approach);
+    flightData(w - 186 * s, (view.approach ? 368 : 268) * s, state);
+    radioLine(view.radio);
+    if (view.extra) extraPanel(view.extra);
 
     // Instrument panel along the bottom.
     const r = 58 * s, gap = r * 2.42;
