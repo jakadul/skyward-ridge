@@ -42,7 +42,7 @@ export function toMap(x, z) {
 export function createMinimap() {
   let base = null;
   /** Draw at (x, y) with scale s: the island, the route points, the target and the aircraft. */
-  function draw(g, x, y, s, { position, headingRad, route = [], next = 0, target }) {
+  function draw(g, x, y, s, { position, headingRad, route = [], next = 0, target, storms = [] }) {
     if (!base) base = paintIsland();
     const size = SIZE * s;
     g.save();
@@ -53,6 +53,14 @@ export function createMinimap() {
     g.drawImage(base, x, y, size, size);
     g.globalAlpha = 1;
     const P = (px, pz) => { const [mx, my] = toMap(px, pz); return [x + mx * s, y + my * s]; };
+    // Storm cells as weather-radar returns: green edge, yellow body, red core.
+    for (const c of storms) {
+      const [mx, my] = P(c.x, c.z);
+      const rr = c.r / SPAN * SIZE * s;
+      for (const [k, col] of [[1, 'rgba(70,200,90,0.45)'], [0.66, 'rgba(240,210,50,0.6)'], [0.33, 'rgba(230,60,50,0.75)']]) {
+        g.fillStyle = col; g.beginPath(); g.arc(mx, my, rr * k, 0, Math.PI * 2); g.fill();
+      }
+    }
     if (route.length) {
       g.strokeStyle = 'rgba(255,176,46,0.85)'; g.lineWidth = 1.5 * s; g.setLineDash([4 * s, 3 * s]);
       g.beginPath();

@@ -67,6 +67,10 @@ export const TIMES = {
     label: 'Golden hour', zenith: 0x3a5c9c, horizon: 0xf3b37a, glow: 0xffc27a, sunDir: [-0.62, 0.16, -0.77],
     sun: 0xffb36b, sunIntensity: 1.9, sky: 0xffdcb8, ground: 0x8c7458, hemi: 1.7, cloud: 0xffd0a8, sea: 0x3a6a92, fogNear: 1500, fogFar: 8600,
   },
+  night: {
+    label: 'Night', zenith: 0x060b1c, horizon: 0x1d2a4a, glow: 0x8fa6e0, sunDir: [0.35, 0.55, 0.45],
+    sun: 0xb4c4f0, sunIntensity: 0.85, sky: 0x5a6a98, ground: 0x23283a, hemi: 0.85, cloud: 0x4a5470, sea: 0x10284a, fogNear: 1400, fogFar: 7500,
+  },
   morning: {
     label: 'Morning', zenith: 0x4f86c6, horizon: 0xdfe8f0, glow: 0xfff6e0, sunDir: [0.8, 0.32, 0.5],
     sun: 0xfff0dc, sunIntensity: 1.6, sky: 0xe6efff, ground: 0x7d8a5a, hemi: 1.4, cloud: 0xffffff, sea: 0x2f7aa6, fogNear: 1500, fogFar: 8500,

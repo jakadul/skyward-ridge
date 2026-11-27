@@ -45,6 +45,12 @@ export function createSortie(mission, markers, callbacks, extras = {}) {
     if (run.done) return;
     if (!started) { last.copy(state.position); started = true; }
     run.clock += dt;
+    run.ice = state.ice || 0;
+    run.maxIce = Math.max(run.maxIce || 0, run.ice);
+    if (mission.timeLimit && run.clock > mission.timeLimit && !state.landed) {
+      finish(false, 'The patient could not wait', [...baseStats(state), ['Limit', `${Math.floor(mission.timeLimit / 60)}:00`, 'big']]);
+      return;
+    }
 
     if (mission.rings && ringsLeft()) {
       if (markers.crossedRing(run.next, last, state.position)) {
@@ -102,6 +108,11 @@ export function createSortie(mission, markers, callbacks, extras = {}) {
             ['From aim point', `${Math.round(grade.aimError)} m`],
             ['Off centreline', `${grade.centre.toFixed(1)} m`]];
           let score = grade.points + Math.round(state.fuel > 500 ? 0 : state.fuel * 6);
+          if (mission.timeLimit) {
+            const spare = Math.max(0, mission.timeLimit - run.clock);
+            stats.push(['Time to spare', `${Math.floor(spare / 60)}:${String(Math.floor(spare % 60)).padStart(2, '0')}`], ['Worst wing ice', `${Math.round((run.maxIce || 0) * 100)}%`]);
+            score += Math.round(spare * 4) - Math.round((run.maxIce || 0) * 400);
+          }
           if (mission.rings) {
             stats.unshift(['Course time', `${run.courseTime.toFixed(1)} s`], ['Rings', `${mission.rings.length - run.missed}/${mission.rings.length}`]);
             score += Math.max(0, Math.round(3000 - run.courseTime * 12));
@@ -164,6 +175,9 @@ export function createSortie(mission, markers, callbacks, extras = {}) {
     } else if (mission.beacons) {
       lines.push(beaconsLeft() ? `Beacon ${run.next + 1}/${mission.beacons.length}: ${mission.beacons[run.next].name}` : 'Return to Harbor Field');
       lines.push(`Time ${fmtTime(run.clock)}`);
+    } else if (mission.timeLimit) {
+      lines.push(`Patient aboard · land at ${dest.name}, rwy ${dest.number}`);
+      lines.push(`Time ${fmtTime(run.clock)} of ${Math.floor(mission.timeLimit / 60)}:00`);
     } else if (dest) {
       lines.push(`Land at ${dest.name}, rwy ${dest.number}`);
       lines.push(`Time ${fmtTime(run.clock)}`);
@@ -190,6 +204,14 @@ export function createSortie(mission, markers, callbacks, extras = {}) {
       ['Land at Harbor Field for the bonus', !!state.landed],
     ];
     if (mission.beacons) return [...mission.beacons.map((b, i) => [`Overfly ${b.name}`, i < run.next]), ['Land at Harbor Field', !!state.landed]];
+    if (mission.timeLimit) {
+      const left = Math.max(0, mission.timeLimit - run.clock);
+      return [
+        [`Take off from ${mission.from || 'the strip'}`, state.position.y > (mission.fromElev || 0) + 60 || run.clock > 60],
+        [`Land at ${dest.name} with ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} left`, !!state.landed],
+        ['Keep wing ice under 30%', (run.maxIce || 0) < 0.3],
+      ];
+    }
     if (dest) return [['Take off from Harbor Field', state.position.y > 120 || run.clock > 60], [`Land at ${dest.name} rwy ${dest.number}`, !!state.landed]];
     return [];
   }
@@ -208,6 +230,7 @@ export function createSortie(mission, markers, callbacks, extras = {}) {
     if (drop) return ['FERNHOLLOW', 'We hear your engine! Orange smoke marks the drop zone.'];
     if (mission.rings) return ['HARBOR TOWER', ringsLeft() ? `Ring ${run.next + 1} sits over the river. Keep your speed up, wind 250 at 6.` : 'Course complete. Cleared to land runway 36.'];
     if (mission.beacons) return ['HARBOR TOWER', beaconsLeft() ? 'Report each beacon. Fuel is your clock today.' : 'Larkspur LS-4, cleared to land runway 36, wind 310 at 8.'];
+    if (mission.timeLimit) return ['MEDEVAC', (run.ice || 0) > 0.15 ? 'Picking up ice? Descend below 3,600 ft or get out of the cloud.' : 'Patient is stable. Two cells over the ridge, icing above 3,600 ft.'];
     if (dest) return ['MEADOW RADIO', 'Strip 20 is short and the crosswind is gusting 12. Stabilise early.'];
     return null;
   }

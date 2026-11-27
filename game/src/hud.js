@@ -375,6 +375,36 @@ export function createHud(canvas) {
     g.fillStyle = LIT; g.textAlign = 'right'; g.fillText(e.text, x + 288 * s, y + 13 * s);
   }
 
+  /** Weather: turbulence in the cell, wing ice building above the freezing level, the nearest cell. */
+  function weatherPanel(x, y, wx) {
+    const levelColor = { NONE: GREEN, LIGHT: '#c8e86a', MODERATE: '#f2c12e', SEVERE: RED }[wx.level];
+    g.fillStyle = 'rgba(6,10,14,0.7)'; g.fillRect(x - 6 * s, y, 180 * s, 96 * s);
+    g.fillStyle = wx.inside ? RED : '#9fb3c8'; g.fillRect(x - 6 * s, y, 3 * s, 96 * s);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = GLOW; g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText(wx.inside ? 'WEATHER · IN CLOUD' : 'WEATHER RADAR', x + 4 * s, y + 16 * s);
+    const rows = [
+      ['TURBULENCE', wx.level, levelColor],
+      ['STORM CELL', wx.inside ? 'INSIDE' : wx.nearestKm != null ? `${wx.nearestKm.toFixed(1)} km` : '—', wx.inside ? RED : LIT],
+      ['FREEZING LVL', '3,600 ft', wx.freezing ? '#5fe3ff' : LIT],
+    ];
+    rows.forEach(([k, v, c], i) => {
+      const yy = y + (34 + i * 17) * s;
+      g.fillStyle = '#9aa7b3'; g.textAlign = 'left'; g.font = `600 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(k, x + 4 * s, yy);
+      g.fillStyle = c; g.textAlign = 'right'; g.font = `700 ${Math.round(13 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(v, x + 166 * s, yy);
+    });
+    const by = y + 80 * s;
+    g.fillStyle = '#9aa7b3'; g.textAlign = 'left'; g.font = `600 ${Math.round(11 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText('WING ICE', x + 4 * s, by + 8 * s);
+    g.fillStyle = '#1b2a3a'; g.fillRect(x + 66 * s, by, 70 * s, 10 * s);
+    g.fillStyle = wx.ice > 0.3 ? RED : '#5fe3ff'; g.fillRect(x + 66 * s, by, 70 * s * wx.ice, 10 * s);
+    g.fillStyle = LIT; g.textAlign = 'right'; g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText(`${Math.round(wx.ice * 100)}%`, x + 166 * s, by + 9 * s);
+    g.textAlign = 'left';
+  }
+
   /** The pilot logbook under the mission card: every sortie, its medal and best score. */
   function logbookPanel(book) {
     if (!book) return;
@@ -451,10 +481,11 @@ export function createHud(canvas) {
     headingTape(hdg * 180 / Math.PI, spd, alt);
     missionCard(view.mission);
     targetMarker(view.camera, view.target, view.targetLabel);
-    minimap.draw(g, w - 186 * s, 18 * s, s, { position: state.position, headingRad: hdg, route: view.route || [], next: view.routeNext ?? 0, target: view.target });
+    minimap.draw(g, w - 186 * s, 18 * s, s, { position: state.position, headingRad: hdg, route: view.route || [], next: view.routeNext ?? 0, target: view.target, storms: view.storms || [] });
     windBox(w - 186 * s, 232 * s, state.wind, hdg);
     if (view.approach) approachPanel(w - 186 * s, 268 * s, view.approach);
     flightData(w - 186 * s, (view.approach ? 368 : 268) * s, state);
+    if (view.weather) weatherPanel(w - 186 * s, (view.approach ? 484 : 384) * s, view.weather);
     radioLine(view.radio);
     leftBottom = cardBottom;
     if (view.extra) extraPanel(view.extra);

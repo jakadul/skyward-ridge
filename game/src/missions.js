@@ -1,7 +1,8 @@
-// The six sorties and their rules: Ridge Rings (a timed ring course up the valley at midday),
+// The seven sorties and their rules: Ridge Rings (a timed ring course up the valley at midday),
 // Fire Line (scoop sea water, drop it on a burning ridge), Mountain Mail (land on the high strip
 // with little fuel), Supply Drop (parachute crates onto three villages), Coast Patrol (three
-// beacons, then home) and Free Flight. Each sets the start, time of day, wind, fuel and scoring.
+// beacons, then home), Night Medevac (beat the clock past storm cells) and Free Flight. Each sets the
+// start, time of day, wind, weather, fuel, medal marks and scoring.
 import { AIRFIELDS, groundHeight, runwayPoint } from './heightfield.js';
 import { LIGHTHOUSE } from './terrain.js';
 import { LANDING } from './config.js';
@@ -22,6 +23,12 @@ function clearAlt(x, z, radius = 200) {
     for (const r of [0, radius / 2, radius]) m = Math.max(m, groundHeight(x + Math.cos(a) * r, z + Math.sin(a) * r));
   }
   return Math.max(m, 0);
+}
+
+/** A rain shower drifting over the island: rough air under and inside it, clear of the terrain. */
+function shower(x, z, r) {
+  const base = clearAlt(x, z, r) + 250;
+  return { x, z, r, base, top: base + 900 };
 }
 
 /** Ring course up the valley and back down the east corridor; heights clear the terrain. */
@@ -49,10 +56,11 @@ export const MISSIONS = [
     id: 'rings',
     title: 'Ridge Rings',
     tag: 'Time trial',
-    brief: 'Thread 12 rings up the valley and back along the east ridge in clear midday air. Missed rings cost 10 s; land at Harbor Field for a bonus.',
+    brief: 'Thread 12 rings up the valley and back along the east ridge; a shower is drifting over the west slopes. Missed rings cost 10 s; land at Harbor Field for a bonus.',
     fuel: 70, time: 'day', wind: windFrom(250, 6), medals: [2200, 3000],
     start: () => ({ x: 760, z: 6300, y: 430, heading: 0, speed: 64, onGround: false, gearDown: false }),
     rings: ringCourse(),
+    storms: [shower(-350, 1300, 450)],
     landAt: 'harbor',
     landOptional: true,
   },
@@ -96,6 +104,21 @@ export const MISSIONS = [
       { name: 'West Bay', x: -4300, z: 1200 },
     ],
     landAt: 'harbor',
+  },
+  {
+    id: 'medevac',
+    title: 'Night Medevac',
+    tag: 'Air ambulance',
+    brief: 'A climber is hurt at Upper Meadow. Take off in the dark, get past two storm cells (rough air inside, wing ice above 3,600 ft) and land at Harbor Field within 5 minutes.',
+    fuel: 60, time: 'night', wind: windFrom(230, 14), medals: [1500, 2100],
+    start: () => onRunwayStart(meadow, true),
+    from: 'Upper Meadow', fromElev: meadow.elev,
+    landAt: 'harbor',
+    timeLimit: 300,
+    storms: [
+      { x: -700, z: 900, r: 700, base: 950, top: 1900 },
+      { x: 300, z: 2600, r: 600, base: 620, top: 1700 },
+    ],
   },
   {
     id: 'free',

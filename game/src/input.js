@@ -16,7 +16,7 @@ export function createInput(canvas) {
     if (e.repeat) { if (!KEY_ACTIONS[e.code]) down.add(e.code); return; }
     down.add(e.code);
     if (KEY_ACTIONS[e.code]) actions.push(KEY_ACTIONS[e.code]);
-    if (/^Digit[1-6]$/.test(e.code)) actions.push('mission' + e.code.slice(5));
+    if (/^Digit[1-7]$/.test(e.code)) actions.push('mission' + e.code.slice(5));
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => down.delete(e.code));

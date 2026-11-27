@@ -23,6 +23,7 @@ import { createPapi, approachInfo, guidanceField } from './approach.js';
 import { autopilot } from './autopilot.js';
 import { stageShot } from './shots.js';
 import { createLogbook, MEDAL_NAMES } from './logbook.js';
+import { createWeather } from './weather.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -52,6 +53,8 @@ let mode = 'title';
 let missionIndex = 0;
 let sortie = null;
 const logbook = createLogbook();
+const weather = createWeather(scene);
+let weatherInfo = null;
 let fire = null;
 let drop = null;
 
@@ -73,6 +76,8 @@ function clearMissionSystems() {
   if (fire) fire.clear();
   if (drop) drop.clear();
   fire = drop = null;
+  weather.clear();
+  weatherInfo = null;
 }
 
 /** Set up sortie i: aircraft, time of day, wind, fuel, and the mission's own systems. */
@@ -91,6 +96,7 @@ function beginMission(i, callbacks) {
   sky.setTime(mission.time, terrain.seaMaterial);
   if (mission.kind === 'fire') fire = createFireLine(scene, effects);
   if (mission.kind === 'drop') drop = createAirdrop(scene);
+  weather.setCells(mission.storms || []);
   rig.mode = 'chase';
   plane.root.visible = true;
   sortie = createSortie(mission, markers, callbacks, { fire, drop });
@@ -174,6 +180,7 @@ function handleActions() {
 
 const vortexPoint = new THREE.Vector3();
 function flyStep(dt) {
+  weatherInfo = weather.update(state, dt);
   const events = stepFlight(state, dt);
   for (const e of events) {
     if (e === 'crash') { audio.crash(); effects.explosion(state.position); plane.root.visible = false; hud.callout('CRASHED', '#ff5b4d', 3, state.crashReason); }
@@ -220,6 +227,8 @@ function hudView(show) {
     approach: info && info.aligned && info.dist < 5000 && info.dist > -50 ? info : null,
     extra: sortie ? sortie.extra(card ? card.lines.length : 0) : null,
     radio: sortie ? sortie.radio() : null,
+    weather: weatherInfo,
+    storms: weather.cells,
     logbook: { rows: logbook.rows(sortie ? sortie.run.mission.id : null), totals: logbook.totals() },
   };
 }
@@ -278,7 +287,7 @@ const shot = new URLSearchParams(location.search).get('shot');
 if (shot) {
   stageShot(shot, {
     state, plane, rig, camera, renderer, scene, hud, ui, markers, effects, papi, MISSIONS, flyStep, autopilot,
-    beginMission, missionStep, hudView, dropAction, logbook, setTime: (t) => sky.setTime(t, terrain.seaMaterial),
+    beginMission, missionStep, hudView, dropAction, logbook, weather, setTime: (t) => sky.setTime(t, terrain.seaMaterial),
     get fire() { return fire; }, get drop() { return drop; }, get sortie() { return sortie; },
   });
 } else {

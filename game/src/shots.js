@@ -84,6 +84,16 @@ export function stageShot(name, base) {
     settle(ctx, 1.1, () => autopilot(state, over, { speed: 50, maxBank: 0.2, clearance: 40 }), { chase: false });
     ctx.rig.frame(state, new THREE.Vector3(-16, 12, 36), new THREE.Vector3(4, -38, -130));
     render(ctx, ctx.hudView(true));
+  } else if (name === 'medevac') {
+    // Night Medevac: out of the first storm cell's edge with ice on the wings, the second cell ahead.
+    ctx.beginMission(missionIndex(ctx, 'medevac'), NO_CALLBACKS);
+    const [c1, c2] = ctx.MISSIONS[missionIndex(ctx, 'medevac')].storms;
+    placeAircraft(state, { x: c1.x + 60, y: 1180, z: c1.z + 200, heading: Math.atan2(c2.x - c1.x, -(c2.z - c1.z)), speed: 56 });
+    state.throttle = 0.75; state.fuel = 44.6; state.gearDown = false;
+    ctx.sortie.run.clock = 112;
+    settle(ctx, 14, () => autopilot(state, { x: c2.x, y: 1180, z: c2.z - 200 }, { speed: 56, maxBank: 0.3, clearance: 60 }));
+    ctx.weather.strike(1, 1);
+    render(ctx, ctx.hudView(true));
   } else if (name === 'drop') {
     ctx.beginMission(missionIndex(ctx, 'drop'), NO_CALLBACKS);
     const v = VILLAGES[0];

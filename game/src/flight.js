@@ -20,6 +20,8 @@ export function createFlightState() {
     throttle: 0.6,
     fuel: 100, fuelMax: 100,
     damage: 0,
+    ice: 0,          // 0..1 wing ice from flying in storm cloud above the freezing level
+    turbulence: 0,
     gearDown: false,
     flaps: 0,
     brakes: false,
@@ -47,7 +49,7 @@ export function placeAircraft(state, { x, y, z, heading = 0, speed = 60, pitch =
   state.velocity.copy(state.forward).multiplyScalar(speed);
   state.onGround = onGround;
   state.crashed = false; state.landed = false; state.touchdown = null;
-  state.damage = 0; state.stalled = false; state.engineOn = true;
+  state.damage = 0; state.stalled = false; state.engineOn = true; state.ice = 0; state.turbulence = 0;
 }
 
 function updateAxes(state) {
@@ -107,7 +109,9 @@ export function stepFlight(state, dt) {
   state.aoa = aoa;
   const stallSpeed = state.flaps ? AIRCRAFT.flapStallSpeed : AIRCRAFT.stallSpeed;
   const wasStalled = state.stalled;
-  state.stalled = !state.onGround && (aoa > AIRCRAFT.stallAoA || (vFwd < stallSpeed && altitudeAGL(state) > 4));
+  // Ice on the wings stalls them at a lower angle.
+  const stallAoA = AIRCRAFT.stallAoA * (1 - 0.3 * state.ice);
+  state.stalled = !state.onGround && (aoa > stallAoA || (vFwd < stallSpeed && altitudeAGL(state) > 4));
   if (state.stalled && !wasStalled) events.push('stall');
 
   // Fuel and engine.
@@ -120,11 +124,12 @@ export function stepFlight(state, dt) {
   const acc = new THREE.Vector3();
   acc.addScaledVector(state.forward, thrust);
   // Drag grows with speed squared, gear and flaps.
-  const dragK = AIRCRAFT.dragCoeff + (state.gearDown ? AIRCRAFT.gearDrag : 0) + state.flaps * AIRCRAFT.flapDrag + state.damage * 0.0008;
+  const dragK = AIRCRAFT.dragCoeff + (state.gearDown ? AIRCRAFT.gearDrag : 0) + state.flaps * AIRCRAFT.flapDrag + state.damage * 0.0008 + state.ice * 0.0011;
   if (v > 0.01) acc.addScaledVector(state.velocity, -dragK * v);
   // Lift: rises with angle of attack until the stall, then collapses.
-  let cl = clamp(aoa, -0.3, AIRCRAFT.stallAoA) * 5.2 + 0.32 + state.flaps * 0.32;
+  let cl = clamp(aoa, -0.3, stallAoA) * 5.2 + 0.32 + state.flaps * 0.32;
   if (state.stalled) cl *= 0.45;
+  cl *= 1 - 0.3 * state.ice;
   const lift = cl * AIRCRAFT.liftCoeff * vFwd * vFwd;
   acc.addScaledVector(state.up, lift);
   // Sideslip is damped, and the airflow pulls the velocity toward the nose (weathervaning).
