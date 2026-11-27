@@ -38,8 +38,8 @@ export const LANDING = {
 };
 
 export const CAMERA = {
-  chaseBack: 13.5,
-  chaseUp: 3.8,
+  chaseBack: 11,
+  chaseUp: 3.2,
   lookAhead: 28,
   stiffness: 5.5,
   rollFollow: 0.45,

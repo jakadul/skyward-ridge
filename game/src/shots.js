@@ -42,6 +42,11 @@ export function stageShot(name, base) {
   ctx.clock = 0;
   const { state, ui, autopilot } = ctx;
   ui.hide();
+  // A returning pilot's logbook: four sorties flown, medals on each, two still to fly.
+  ctx.logbook.restore({
+    rings: { medal: 2, best: 2640, flown: 3 }, fire: { medal: 3, best: 3120, flown: 2 },
+    mail: { medal: 1, best: 870, flown: 1 }, drop: { medal: 2, best: 1900, flown: 2 },
+  });
 
   if (name === 'title') {
     ctx.setTime('golden');
@@ -89,7 +94,7 @@ export function stageShot(name, base) {
     settle(ctx, 2.2, () => autopilot(state, { x: v.x - 600, y: ground + 100, z: v.z - 600 }, { speed: 48, maxBank: 0.3, clearance: 50 }));
     render(ctx, ctx.hudView(true));
   } else {
-    // Ridge Rings at golden hour: two rings threaded, flying up the valley at the third, into the sun.
+    // Ridge Rings at midday: two rings threaded, flying up the valley at the third.
     ctx.beginMission(missionIndex(ctx, 'rings'), NO_CALLBACKS);
     const k = 2;
     for (let i = 0; i < k; i += 1) ctx.markers.rings[i].state = 'cleared';

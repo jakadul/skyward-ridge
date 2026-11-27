@@ -1,4 +1,4 @@
-// The six sorties and their rules: Ridge Rings (a timed ring course up the valley at golden hour),
+// The six sorties and their rules: Ridge Rings (a timed ring course up the valley at midday),
 // Fire Line (scoop sea water, drop it on a burning ridge), Mountain Mail (land on the high strip
 // with little fuel), Supply Drop (parachute crates onto three villages), Coast Patrol (three
 // beacons, then home) and Free Flight. Each sets the start, time of day, wind, fuel and scoring.
@@ -49,8 +49,8 @@ export const MISSIONS = [
     id: 'rings',
     title: 'Ridge Rings',
     tag: 'Time trial',
-    brief: 'Thread 12 rings up the valley into the low sun and back along the east ridge. Missed rings cost 10 s; land at Harbor Field for a bonus.',
-    fuel: 70, time: 'golden', wind: windFrom(250, 6),
+    brief: 'Thread 12 rings up the valley and back along the east ridge in clear midday air. Missed rings cost 10 s; land at Harbor Field for a bonus.',
+    fuel: 70, time: 'day', wind: windFrom(250, 6), medals: [2200, 3000],
     start: () => ({ x: 760, z: 6300, y: 430, heading: 0, speed: 64, onGround: false, gearDown: false }),
     rings: ringCourse(),
     landAt: 'harbor',
@@ -61,7 +61,7 @@ export const MISSIONS = [
     title: 'Fire Line',
     tag: 'Firefighting',
     brief: 'A forest fire is running along the ridge above the harbour. Skim the bay low and slow with the gear up to scoop water, then drop it on the flames with X. Put out four fires in five.',
-    fuel: 90, time: 'golden', wind: windFrom(200, 9),
+    fuel: 90, time: 'golden', wind: windFrom(200, 9), medals: [2400, 3000],
     start: () => ({ x: 900, z: 5200, y: 160, heading: Math.PI, speed: 55, onGround: false, gearDown: false }),
     kind: 'fire',
   },
@@ -70,7 +70,7 @@ export const MISSIONS = [
     title: 'Mountain Mail',
     tag: 'Delivery',
     brief: 'Take off from Harbor Field and land the mail on the short Upper Meadow strip behind the ridge, into a crosswind, with only 45 litres in the tank.',
-    fuel: 45, time: 'morning', wind: windFrom(120, 12),
+    fuel: 45, time: 'morning', wind: windFrom(120, 12), medals: [900, 1150],
     start: () => onRunwayStart(harbor, true),
     landAt: 'meadow',
   },
@@ -79,7 +79,7 @@ export const MISSIONS = [
     title: 'Supply Drop',
     tag: 'Airdrop',
     brief: 'Three villages are cut off by the storm. Fly low over each target and release a parachute crate with X; the wind drifts the canopy, so lead your drop.',
-    fuel: 80, time: 'morning', wind: windFrom(290, 10),
+    fuel: 80, time: 'morning', wind: windFrom(290, 10), medals: [1400, 2400],
     start: () => ({ x: 600, z: 4000, y: 380, heading: Math.PI * 1.7, speed: 58, onGround: false, gearDown: false }),
     kind: 'drop',
   },
@@ -88,7 +88,7 @@ export const MISSIONS = [
     title: 'Coast Patrol',
     tag: 'Navigation',
     brief: 'Overfly the lighthouse, the north cape and the west bay beacons, then bring her home to Harbor Field before the tank runs dry.',
-    fuel: 110, time: 'day', wind: windFrom(310, 8),
+    fuel: 110, time: 'day', wind: windFrom(310, 8), medals: [1100, 1450],
     start: () => ({ x: 800, z: 3600, y: 260, heading: Math.PI * 0.35, speed: 60, onGround: false, gearDown: false }),
     beacons: [
       { name: 'Lighthouse', x: LIGHTHOUSE.x, z: LIGHTHOUSE.z },

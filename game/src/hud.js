@@ -13,6 +13,7 @@ export function createHud(canvas) {
   const g = canvas.getContext('2d');
   const minimap = createMinimap();
   let w = 0, h = 0, s = 1;
+  let leftBottom = 0;
   const callouts = [];
 
   function resize() {
@@ -364,6 +365,7 @@ export function createHud(canvas) {
   /** A mission-specific gauge (water tank, crates aboard) under the mission card. */
   function extraPanel(e) {
     const x = 18 * s, y = cardBottom + 8 * s;
+    leftBottom = y + 40 * s;
     g.fillStyle = 'rgba(6,10,14,0.7)'; g.fillRect(x, y, 300 * s, 40 * s);
     g.fillStyle = GLOW; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
@@ -371,6 +373,52 @@ export function createHud(canvas) {
     g.fillStyle = '#1b2a3a'; g.fillRect(x + 12 * s, y + 22 * s, 276 * s, 10 * s);
     g.fillStyle = e.color || '#4fc3f7'; g.fillRect(x + 12 * s, y + 22 * s, 276 * s * Math.max(0, Math.min(1, e.value)), 10 * s);
     g.fillStyle = LIT; g.textAlign = 'right'; g.fillText(e.text, x + 288 * s, y + 13 * s);
+  }
+
+  /** The pilot logbook under the mission card: every sortie, its medal and best score. */
+  function logbookPanel(book) {
+    if (!book) return;
+    const x = 18 * s, y = leftBottom + 8 * s, cw = 318 * s, rowH = 19 * s;
+    const ch = 30 * s + book.rows.length * rowH + 6 * s;
+    g.fillStyle = 'rgba(6,10,14,0.66)'; g.fillRect(x, y, cw, ch);
+    g.fillStyle = '#5fe3ff'; g.fillRect(x, y, 4 * s, ch);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = GLOW; g.font = `700 ${Math.round(12 * s)}px "Trebuchet MS", sans-serif`;
+    g.fillText('PILOT LOGBOOK', x + 16 * s, y + 20 * s);
+    g.textAlign = 'right'; g.fillStyle = LIT;
+    g.fillText(`MEDALS ${book.totals.medals}/${book.totals.max}`, x + cw - 12 * s, y + 20 * s);
+    const medalColor = ['#3a4450', '#c98a4b', '#cfd8dc', '#ffd23f'];
+    let yy = y + 30 * s;
+    for (const r of book.rows) {
+      if (r.current) { g.fillStyle = 'rgba(255,176,46,0.22)'; g.fillRect(x + 8 * s, yy + 1 * s, cw - 16 * s, rowH - 2 * s); }
+      const mid = yy + rowH / 2 + 4.5 * s;
+      g.textAlign = 'left';
+      g.fillStyle = r.current ? '#ffb02e' : '#9aa7b3'; g.font = `700 ${Math.round(12.5 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(String(r.n), x + 16 * s, mid);
+      g.fillStyle = r.current ? '#ffffff' : '#dfe6ec'; g.font = `600 ${Math.round(13.5 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(r.title, x + 32 * s, mid);
+      g.fillStyle = '#8fa0ad'; g.font = `500 ${Math.round(11.5 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(r.tag, x + 150 * s, mid);
+      for (let k = 0; k < 3; k += 1) {
+        g.fillStyle = k < r.medal ? medalColor[r.medal] : medalColor[0];
+        g.beginPath(); g.arc(x + 238 * s + k * 13 * s, mid - 4.5 * s, 5 * s, 0, Math.PI * 2); g.fill();
+      }
+      g.textAlign = 'right'; g.fillStyle = r.best ? LIT : '#6f7c88'; g.font = `600 ${Math.round(12.5 * s)}px "Trebuchet MS", sans-serif`;
+      g.fillText(r.best ? r.best.toLocaleString('en-US') : '—', x + cw - 12 * s, mid);
+      yy += rowH;
+    }
+    g.textAlign = 'left';
+  }
+
+  /** The key map along the bottom edge, so the controls are never a guess. */
+  function controlsBar() {
+    const text = 'W/S PITCH · A/D ROLL · Q/E RUDDER · SHIFT/CTRL THROTTLE · G GEAR · F FLAPS · B BRAKE · X DROP · C CAMERA · CLICK = MOUSE STICK · H HELP';
+    g.font = `700 ${Math.round(11.5 * s)}px "Trebuchet MS", sans-serif`;
+    const tw = g.measureText(text).width + 30 * s;
+    g.fillStyle = 'rgba(6,10,14,0.72)'; g.fillRect(w / 2 - tw / 2, h - 22 * s, tw, 20 * s);
+    g.fillStyle = '#dfe6ec'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, w / 2, h - 11.5 * s);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   }
 
   function drawCallouts() {
@@ -408,12 +456,15 @@ export function createHud(canvas) {
     if (view.approach) approachPanel(w - 186 * s, 268 * s, view.approach);
     flightData(w - 186 * s, (view.approach ? 368 : 268) * s, state);
     radioLine(view.radio);
+    leftBottom = cardBottom;
     if (view.extra) extraPanel(view.extra);
+    logbookPanel(view.logbook);
+    controlsBar();
 
     // Instrument panel along the bottom.
     const r = 58 * s, gap = r * 2.42;
     const panelW = gap * 6 + 250 * s, panelH = r * 2 + 52 * s;
-    const px = w / 2 - panelW / 2, py = h - panelH - 10 * s;
+    const px = w / 2 - panelW / 2, py = h - panelH - 28 * s;
     const panel = g.createLinearGradient(0, py, 0, py + panelH);
     panel.addColorStop(0, 'rgba(48,52,58,0.92)'); panel.addColorStop(1, 'rgba(22,24,27,0.95)');
     g.fillStyle = panel;

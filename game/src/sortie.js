@@ -26,7 +26,9 @@ export function createSortie(mission, markers, callbacks, extras = {}) {
   function finish(success, title, stats) {
     if (run.done) return;
     run.done = true;
-    run.result = { success, title, tag: success ? 'Sortie complete' : 'Sortie failed', stats };
+    const scored = stats.find((st) => st[0] === 'Score');
+    const points = scored ? Number(String(scored[1]).replace(/,/g, '')) : score();
+    run.result = { success, title, tag: success ? 'Sortie complete' : 'Sortie failed', stats, points, missionId: mission.id };
     callbacks.onFinish(run.result);
   }
 

@@ -12,7 +12,7 @@ map.
 
 Six sorties with different goals, times of day and winds:
 
-- **Ridge Rings** (golden hour): a timed course of 12 rings up the valley into the low sun.
+- **Ridge Rings** (midday): a timed course of 12 rings up the valley and along the east ridge.
 - **Fire Line** (golden hour): skim the bay to scoop water, then drop it on a forest fire on the ridge.
 - **Mountain Mail** (morning): land on the short Upper Meadow strip in a 12-knot crosswind with 45 L of fuel.
 - **Supply Drop** (morning): parachute crates onto three cut-off villages; the wind drifts the canopy.
@@ -24,6 +24,10 @@ engine-out glides, G-load damage, and touchdowns graded by sink rate, aim point 
 Both runways have PAPI lights and the HUD shows glide-path and centreline guidance on final,
 a ticked objectives list, a score, flight data (AOA, G, vertical speed, endurance, airframe)
 and radio calls from the tower, the fire boss and the villages.
+
+Every finished sortie earns a medal in the pilot logbook (bronze for finishing, silver and gold for
+beating each mission's marks), kept between sessions and shown on the HUD with your best score
+for each sortie. The key map runs along the bottom of the screen.
 
 ## Run it
 

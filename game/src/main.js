@@ -22,6 +22,7 @@ import { createAirdrop } from './airdrop.js';
 import { createPapi, approachInfo, guidanceField } from './approach.js';
 import { autopilot } from './autopilot.js';
 import { stageShot } from './shots.js';
+import { createLogbook, MEDAL_NAMES } from './logbook.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -50,6 +51,7 @@ const status = document.getElementById('status');
 let mode = 'title';
 let missionIndex = 0;
 let sortie = null;
+const logbook = createLogbook();
 let fire = null;
 let drop = null;
 
@@ -105,6 +107,11 @@ function startMission(i) {
     onFreeLanding: (field, grade) => hud.callout(`${grade.feel.toUpperCase()} LANDING`, '#59f08a', 3, `${field.name} · ${grade.sink.toFixed(1)} m/s · ${grade.points} pts`),
     onFinish: (result) => {
       if (result.success) audio.success();
+      const entry = logbook.record(result.missionId, result.success, result.points);
+      if (entry.medal) {
+        result.stats.push(['Medal', `${MEDAL_NAMES[entry.medal]}${entry.best ? ' · new best' : ''}`, 'big']);
+        hud.callout(`${MEDAL_NAMES[entry.medal].toUpperCase()} MEDAL`, ['', '#c98a4b', '#cfd8dc', '#ffd23f'][entry.medal], 2.5, entry.best ? 'New best in the logbook' : '');
+      }
       setTimeout(() => { ui.debrief(result); mode = 'debrief'; }, result.success ? 900 : 2200);
     },
   });
@@ -213,6 +220,7 @@ function hudView(show) {
     approach: info && info.aligned && info.dist < 5000 && info.dist > -50 ? info : null,
     extra: sortie ? sortie.extra(card ? card.lines.length : 0) : null,
     radio: sortie ? sortie.radio() : null,
+    logbook: { rows: logbook.rows(sortie ? sortie.run.mission.id : null), totals: logbook.totals() },
   };
 }
 
@@ -270,7 +278,7 @@ const shot = new URLSearchParams(location.search).get('shot');
 if (shot) {
   stageShot(shot, {
     state, plane, rig, camera, renderer, scene, hud, ui, markers, effects, papi, MISSIONS, flyStep, autopilot,
-    beginMission, missionStep, hudView, dropAction, setTime: (t) => sky.setTime(t, terrain.seaMaterial),
+    beginMission, missionStep, hudView, dropAction, logbook, setTime: (t) => sky.setTime(t, terrain.seaMaterial),
     get fire() { return fire; }, get drop() { return drop; }, get sortie() { return sortie; },
   });
 } else {
